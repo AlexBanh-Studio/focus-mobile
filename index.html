@@ -14,18 +14,14 @@
   .t .c{flex:none;width:24px;height:24px;border:2px solid #555;border-radius:50%;margin-top:5px;cursor:pointer}
   .t .x{flex:1;min-width:0;overflow-wrap:anywhere}
   .t.done{color:#555;font-size:17px}.t.done .c{border-color:#333;background:#333;margin-top:2px}
-  .t.on .x{color:#f60}
+  #today .d:not(.now) .t{font-size:17px;padding:9px 0;gap:12px}#today .d:not(.now) .t .c{width:18px;height:18px;margin-top:3px}
+  #today .d.now h1{color:#f60}.over{outline:1px dashed #f60;outline-offset:4px;border-radius:6px}
+  .e{color:#444;font-size:13px;margin:4px 0}.t[draggable=true]{cursor:grab}
   .t .b{flex:none;background:none;color:#555;border:0;padding:4px 6px;margin:0;font-size:16px;font-weight:400;cursor:pointer}
   .t .b:hover{color:#f60}
   #rest .t{font-size:15px;padding:7px 0;gap:10px}#rest .t .c{width:16px;height:16px;margin-top:2px}#rest .t .b{font-size:13px;padding:1px 6px}
   .n{font-size:14px;color:#888}#rest .n{font-size:12px}
   #status{position:fixed;top:0;left:0;right:0;padding:6px 16px;font-size:12px;color:#666;background:#000;z-index:2}
-  #timer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0 14px;border-bottom:1px solid #1a1a1a}
-  #clock{font-size:40px;font-weight:200;font-variant-numeric:tabular-nums;min-width:120px}
-  #tt{flex:1;min-width:120px;color:#888;font-size:15px}#timer.run #tt{color:#f60}
-  #timer button{padding:8px 12px;margin:0;font-size:15px;background:#222;color:#eee}
-  #timer button.sel,#timer .go{background:#f60;color:#000}
-  #timer.run .idle,#timer:not(.run) .live{display:none}
   #add{position:fixed;bottom:0;left:0;right:0;display:flex;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#000;border-top:1px solid #1a1a1a;z-index:2}
   input,select{background:#111;color:#eee;border:0;border-radius:8px;padding:12px;font-size:17px;font-family:inherit}
   #add input{flex:1;min-width:0}#add select{margin-right:8px;max-width:104px;padding:12px 6px}
@@ -41,7 +37,9 @@
   #setup{display:none;padding:8px 0}#setup input{width:100%;box-sizing:border-box;margin:8px 0}#setup button{margin:0;padding:10px 16px}
   @media (min-width:900px){
     body{padding:40px 40px 96px;max-width:1240px;margin:0 auto}
-    main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px}
+    body{padding-bottom:0}
+    main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px;height:calc(100vh - 112px)}
+    main>div{overflow-y:auto;padding:0 12px 24px 4px;scrollbar-width:thin;scrollbar-color:#222 #000}
     #mic{min-width:56px;min-height:0;font-size:20px}#add{padding-left:max(40px,calc(50vw - 620px));padding-right:max(40px,calc(50vw - 620px))}
   }
 </style>
@@ -53,20 +51,13 @@
   <p class="n" id="sn">A GitHub fine-grained token with Contents read/write on AlexBanh-Studio/focus-data.</p>
   <input id="tok" placeholder="github_pat_…" autocomplete="off"><button id="sb" onclick="setTok()">Save</button>
 </div>
-<div id="timer">
-  <span id="clock">25:00</span><span id="tt">Focus</span>
-  <span class="idle" id="durs"><button data-m="25">25</button><button data-m="50">50</button><button data-m="90">90</button><button data-m="0" title="Open stopwatch">∞</button></span>
-  <button class="idle go" onclick="begin(null)">Start</button>
-  <button class="live go" onclick="stop()" title="Stop and log the time">Stop</button><button class="live" onclick="cancel()" title="Discard this session">Cancel</button>
-  <span class="n" id="tday"></span>
-</div>
 <main><div id="today"></div><div id="rest"></div></main>
-<form id="add" onsubmit="add(event)"><select id="where" title="Where the new task goes"><option value="today">Today</option><option value="1-1">Urgent · important</option><option value="1-2">Important</option><option value="2-1">Urgent</option><option value="2-2">Later</option><option value="">Inbox</option></select><input id="title" placeholder="Add a task" autocomplete="off"><button type="button" id="mic" onpointerdown="talk(event)" onpointerup="hush()" onpointercancel="hush()" oncontextmenu="return false">🎤</button><button>Add</button></form>
+<form id="add" onsubmit="add(event)"><select id="where" title="Where the new task goes"></select><input id="title" placeholder="Add a task" autocomplete="off"><button type="button" id="mic" onpointerdown="talk(event)" onpointerup="hush()" onpointercancel="hush()" oncontextmenu="return false">🎤</button><button>Add</button></form>
 <dialog id="edit"><form method="dialog">
   <input type="text" id="et" autocomplete="off"><textarea id="en" placeholder="Notes"></textarea>
   <div class="r">
     <select id="eq"><option value="1-1">Urgent · important</option><option value="1-2">Important</option><option value="2-1">Urgent</option><option value="2-2">Later</option><option value="">Inbox</option></select>
-    <label><input type="checkbox" id="ed">Today</label>
+    <select id="ed" title="The day it is planned for"></select>
     <select id="eb"><option value="">Anytime</option><option>Morning</option><option>Midday</option><option>Afternoon</option><option>Evening</option></select>
     <label><input type="checkbox" id="ew">Waiting on</label>
   </div>
@@ -79,9 +70,10 @@
 const PC = location.port === '47816';
 const BOARD = !PC && location.pathname.startsWith('/focus/');   // on the Team board the page lives at /focus/
 const api = name => PC ? '/gh/' + name : 'https://api.github.com/repos/AlexBanh-Studio/focus-data/contents/' + name;
+const touch = matchMedia('(pointer: coarse)').matches;
 const BLOCKS = ['Morning', 'Midday', 'Afternoon', 'Evening'];
 const QUADS = [['1-1', 'Urgent · important'], ['1-2', 'Important'], ['2-1', 'Urgent'], ['2-2', 'Later'], ['', 'Inbox']];
-const F = { tasks: { name: 'tasks.json', data: [], sha: '', pending: [], busy: false }, sessions: { name: 'sessions.json', data: [], sha: '', pending: [], busy: false } };
+const F = { tasks: { name: 'tasks.json', data: [], sha: '', pending: [], busy: false } };
 let tok = PC ? 'pc' : localStorage.tok || '';
 let keys = { set: t => { localStorage.tok = t; }, clear: () => { delete localStorage.tok; } };   // where the token is kept
 const hash = location.hash.match(/^#t=(.+)/);
@@ -100,7 +92,6 @@ const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const status = s => { $('status').textContent = s; };
 const synced = () => status('Synced ' + new Date().toTimeString().slice(0, 5));
-const dur = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + ' h ' + String(m).padStart(2, '0') : m + ' min'; };
 
 // ---------- Sync: each file is read whole, changed, and written back; a write that lost a race is redone on the fresh copy ----------
 async function gh(f, method, body) {
@@ -115,7 +106,7 @@ async function load(f) {
 }
 async function loadAll() {
   status('Loading…');
-  await Promise.all([load(F.tasks), load(F.sessions)]);
+  await load(F.tasks);
   render(); synced();
 }
 function fail(e) {
@@ -137,11 +128,24 @@ async function flush(f) {
   if (f.pending.length) setTimeout(() => flush(f), 2000);
 }
 function commit(fn, f = F.tasks) { fn(f.data); f.pending.push(fn); render(); flush(f); }
-const idle = () => !F.tasks.pending.length && !F.sessions.pending.length;
+const idle = () => !F.tasks.pending.length;
 const refresh = () => { if (!document.hidden && tok && idle()) loadAll().catch(fail); };
 
 // ---------- Tasks (same rules as the Mac app's Store) ----------
 const find = (ts, id) => ts.find(t => t.id === id);
+// The plan is the next 7 days, today first. A task sits on its day (or its due date); anything older counts as today.
+const week = () => Array.from({ length: 7 }, (_, i) => day(new Date(Date.now() + i * 864e5)));
+const dayOf = t => isToday(t) ? day() : t.day || t.due || '';
+const planned = t => { const d = dayOf(t); return d && d <= week()[6]; };
+const dayName = (d, i) => (i === 0 ? 'Today · ' : i === 1 ? 'Tomorrow · ' : '') + new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: i > 1 ? 'long' : 'short', day: 'numeric', month: 'short' });
+function setDay(t, d) {
+  const td = day();
+  if (d) { t.day = d; if (d > td && t.due && t.due <= td) delete t.due; }
+  else { delete t.day; delete t.block; if (t.due && t.due <= week()[6]) delete t.due; }
+}
+function move(id, d, q) {      // dropped on a day, or on a quadrant (off the plan)
+  commit(ts => { const t = find(ts, id); if (!t) return; setDay(t, d); if (!d) { t.quadrant = q; t.waiting = false; } });
+}
 function offToday(t) { delete t.day; delete t.block; if (t.due && t.due <= day()) delete t.due; }
 function toggle(id) {
   const at = now(), copy = uuid();
@@ -165,27 +169,29 @@ function add(e) {
   e.preventDefault();
   const title = $('title').value.trim(), w = $('where').value; if (!title) return;
   $('title').value = '';
-  const t = { id: uuid(), title, notes: '', quadrant: w === 'today' ? '1-1' : w, project: '', recurring: false, waiting: false, done: false, createdAt: now(), source: PC ? 'pc' : BOARD ? 'board' : 'mobile' };
-  if (w === 'today') t.day = day();
+  const t = { id: uuid(), title, notes: '', quadrant: isDay(w) ? '1-1' : w, project: '', recurring: false, waiting: false, done: false, createdAt: now(), source: PC ? 'pc' : BOARD ? 'board' : 'mobile' };
+  if (isDay(w)) t.day = w;
   commit(ts => ts.push({ ...t }));
 }
-let editing;
+const isDay = v => /^\d{4}-/.test(v);
+let editing, editDay;
 function edit(id) {
   const t = find(F.tasks.data, id); if (!t) return;
   editing = id; $('et').value = t.title; $('en').value = t.notes || ''; $('eq').value = t.quadrant || '';
-  $('ed').checked = !!isToday(t); $('eb').value = t.block || ''; $('ew').checked = !!t.waiting;
+  editDay = dayOf(t);
+  $('ed').innerHTML = '<option value="">No day</option>' + week().map((d, i) => '<option value="' + d + '">' + dayName(d, i) + '</option>').join('') + (editDay > week()[6] ? '<option value="' + editDay + '">' + dayName(editDay, 9) + '</option>' : '');
+  $('ed').value = editDay; $('eb').value = t.block || ''; $('ew').checked = !!t.waiting;
   $('del').textContent = 'Delete'; $('edit').returnValue = ''; $('edit').showModal();
 }
 $('edit').onclose = () => {
   const title = $('et').value.trim(), notes = $('en').value.trim(), id = editing;
-  const q = $('eq').value, on = $('ed').checked, block = $('eb').value, waiting = $('ew').checked;
+  const q = $('eq').value, d = $('ed').value, was = editDay, block = $('eb').value, waiting = $('ew').checked;
   if ($('edit').returnValue !== 'ok' || !title) return;
   commit(ts => {
     const t = find(ts, id); if (!t) return;
     t.title = title; t.notes = notes; t.quadrant = q; t.waiting = waiting;
-    if (on && !isToday(t)) t.day = day();
-    if (!on && isToday(t)) offToday(t);
-    if (on && block) t.block = block; else delete t.block;
+    if (d !== was) setDay(t, d);
+    if (d && block) t.block = block; else delete t.block;
   });
 };
 $('del').onclick = () => {
@@ -193,55 +199,6 @@ $('del').onclick = () => {
   const id = editing; $('edit').close('');
   commit(ts => { const i = ts.findIndex(t => t.id === id); if (i >= 0) ts.splice(i, 1); });
 };
-
-// ---------- Focus timer: one session at a time, a countdown or an open stopwatch (0), kept on this device while it runs ----------
-let run = JSON.parse(localStorage.run || 'null');   // { start (ms), taskId, title, minutes }
-const minutes = () => localStorage.minutes === undefined ? 25 : +localStorage.minutes;
-function begin(id) {
-  if (run) stop();
-  const t = id && find(F.tasks.data, id);
-  run = { start: Date.now(), taskId: t ? t.id : null, title: t ? t.title : 'Focus', minutes: minutes() };
-  localStorage.run = JSON.stringify(run);
-  if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
-  paint(); render();
-}
-function stop() {
-  if (!run) return;
-  const r = run, end = r.minutes > 0 ? Math.min(Date.now(), r.start + r.minutes * 6e4) : Date.now();
-  const seconds = Math.floor((end - r.start) / 1000);
-  run = null; delete localStorage.run;
-  if (seconds >= 60) {
-    const s = { id: uuid(), title: r.title, start: iso(r.start), end: iso(end), seconds, source: PC ? 'pc' : BOARD ? 'board' : 'mobile' };
-    if (r.taskId) s.taskId = r.taskId;
-    commit(ss => ss.push({ ...s }), F.sessions);
-  }
-  paint(); render();
-  return seconds;
-}
-function cancel() { run = null; delete localStorage.run; paint(); render(); }
-function ding() {
-  try {
-    const a = new AudioContext();
-    [0, .35, .7].forEach(d => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25, a.currentTime + d); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + d + .3); o.start(a.currentTime + d); o.stop(a.currentTime + d + .3); });
-  } catch (e) {}
-}
-const clock = s => { s = Math.max(0, s); const h = Math.floor(s / 3600); return (h ? h + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(s % 60).padStart(2, '0'); };
-function paint() {
-  if (run && run.minutes > 0 && Date.now() >= run.start + run.minutes * 6e4) {
-    const r = run; stop(); ding();
-    if (window.Notification && Notification.permission === 'granted') try { new Notification('Focus done', { body: r.title + ' · ' + r.minutes + ' min logged' }); } catch (e) {}
-  }
-  const el = Math.floor((Date.now() - (run ? run.start : 0)) / 1000);
-  const shown = run ? clock(run.minutes > 0 ? run.minutes * 60 - el : el) : minutes() ? clock(minutes() * 60) : '0:00';
-  $('clock').textContent = shown; $('tt').textContent = run ? run.title : 'Focus';
-  $('timer').className = run ? 'run' : '';
-  document.title = run ? shown + ' · Focus' : 'Focus';
-  for (const b of $('durs').children) b.className = +b.dataset.m === minutes() ? 'sel' : '';
-  const t = day(), secs = F.sessions.data.reduce((n, s) => n + (day(new Date(s.start)) === t ? s.seconds : 0), 0);
-  $('tday').textContent = secs ? 'Today ' + dur(secs) : '';
-}
-$('durs').onclick = e => { if (e.target.dataset.m !== undefined) { localStorage.minutes = e.target.dataset.m; paint(); } };
-setInterval(paint, 500);
 
 // ---------- Voice (Chrome on Android sends this to Google's speech recognizer). Hold = talk, quick tap = switch English/French ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -266,44 +223,52 @@ micLabel();
 if (!SR || PC) $('mic').style.display = 'none';
 
 // ---------- Page ----------
-const row = (t, extra = '') => '<div class="t' + (t.done ? ' done' : '') + (run && run.taskId === t.id ? ' on' : '') + '" data-id="' + esc(t.id) + '"><div class="c"></div><div class="x">' + esc(t.title)
+const row = (t, extra = '') => '<div class="t' + (t.done ? ' done' : '') + '"' + (touch || t.done ? '' : ' draggable="true"') + ' data-id="' + esc(t.id) + '"><div class="c"></div><div class="x">' + esc(t.title)
   + (extra ? ' <span class="n">· ' + esc(extra) + '</span>' : '') + (t.waiting ? ' <span class="n">· waiting</span>' : '') + (t.recurring ? ' <span class="n">· repeats</span>' : '') + (t.notes ? '<div class="n">' + esc(t.notes) + '</div>' : '') + '</div>'
-  + (t.done ? '' : '<button class="b" data-a="go" title="Start a focus session on this">▶</button>') + '<button class="b" data-a="edit" title="Edit, move, delete">⋯</button></div>';
-const dayLabel = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
+  + '<button class="b" data-a="edit" title="Edit, move to a day, delete">⋯</button></div>';
+const order = t => { const i = BLOCKS.indexOf(t.block); return i < 0 ? 9 : i; };
 function render() {
-  const ts = F.tasks.data, today = day();
-  const open = ts.filter(t => !t.done && isToday(t));
+  const ts = F.tasks.data, today = day(), w = week();
   const done = ts.filter(t => t.done && t.doneAt && day(new Date(t.doneAt)) === today);
   let html = '';
-  for (const b of [...BLOCKS, '']) { const g = open.filter(t => (t.block || '') === b); if (g.length) html += '<h1>' + (b || (open.length === g.length ? 'Today' : 'Anytime')) + '</h1>' + g.map(t => row(t)).join(''); }
-  if (!open.length) html += '<h1>Today</h1><p class="n">Nothing left.</p>';
-  if (done.length) html += '<h1>Done today · ' + done.length + '</h1>' + done.map(t => row(t)).join('');
+  w.forEach((d, i) => {
+    const g = ts.filter(t => !t.done && dayOf(t) === d).sort((a, b) => order(a) - order(b));
+    html += '<div class="d' + (i ? '' : ' now') + '" data-day="' + d + '"><h1>' + dayName(d, i) + (g.length ? ' · ' + g.length : '') + '</h1>'
+      + (g.length ? g.map(t => row(t, t.block || '')).join('') : '<p class="e">' + (i ? '—' : 'Nothing left.') + '</p>')
+      + (!i && done.length ? '<h1>Done today · ' + done.length + '</h1>' + done.map(t => row(t)).join('') : '') + '</div>';
+  });
   $('today').innerHTML = html;
 
-  const limit = day(new Date(Date.now() + 7 * 864e5));
-  const up = ts.filter(t => !t.done && !isToday(t) && (t.day || t.due) && (t.day || t.due) <= limit).sort((a, b) => (a.day || a.due) < (b.day || b.due) ? -1 : 1);
-  const upIds = new Set(up.map(t => t.id));
-  html = up.length ? '<h1>Next 7 days · ' + up.length + '</h1>' + up.map(t => row(t, dayLabel(t.day || t.due))).join('') : '';
+  html = '';
   for (const [q, name] of QUADS) {
-    const g = ts.filter(t => !t.done && !t.waiting && (t.quadrant || '') === q && !isToday(t) && !upIds.has(t.id));
-    if (g.length) html += '<h1>' + name + ' · ' + g.length + '</h1>' + g.map(t => row(t)).join('');
+    const g = ts.filter(t => !t.done && !t.waiting && (t.quadrant || '') === q && !planned(t));
+    html += '<div class="d" data-q="' + q + '"><h1>' + name + ' · ' + g.length + '</h1>' + g.map(t => row(t, dayOf(t) && dayName(dayOf(t), 9))).join('') + '</div>';
   }
-  const w = ts.filter(t => !t.done && t.waiting && !isToday(t) && !upIds.has(t.id));
-  if (w.length) html += '<h1>Waiting on · ' + w.length + '</h1>' + w.map(t => row(t)).join('');
+  const wt = ts.filter(t => !t.done && t.waiting && !planned(t));
+  if (wt.length) html += '<h1>Waiting on · ' + wt.length + '</h1>' + wt.map(t => row(t, dayOf(t) && dayName(dayOf(t), 9))).join('');
   $('rest').innerHTML = html;
-  paint();
+  if (!$('where').options.length || $('where').options[0].value !== today) {
+    const keep = $('where').value;
+    $('where').innerHTML = w.map((d, i) => '<option value="' + d + '">' + (i < 2 ? dayName(d, i).split(' · ')[0] : dayName(d, i)) + '</option>').join('') + QUADS.map(([q, n]) => '<option value="' + q + '">' + n + '</option>').join('');
+    if (keep && !isDay(keep)) $('where').value = keep;
+  }
 }
-// Tap or click the circle to tick (on a touch screen the whole row); ▶ starts the timer on the task; ⋯, a right-click or a long press edits it.
-const touch = matchMedia('(pointer: coarse)').matches;
+// Tap or click the circle to tick (on a touch screen the whole row); ⋯, a right-click or a long press edits it (and sets its day).
+// With a mouse, drag a task onto a day to plan it there, or onto a quadrant to take it off the plan.
 document.querySelector('main').onclick = e => {
   const r = e.target.closest('.t'); if (!r) return;
   const id = r.dataset.id, a = e.target.dataset.a;
-  if (a === 'go') begin(id);
-  else if (a === 'edit') edit(id);
+  if (a === 'edit') edit(id);
   else if (e.ctrlKey || e.metaKey) later(id);
   else if (touch || e.target.classList.contains('c')) toggle(id);
   else edit(id);
 };
+let dragging;
+const main = document.querySelector('main'), zone = e => e.target.closest && e.target.closest('.d');
+main.ondragstart = e => { const r = e.target.closest('.t'); if (r) { dragging = r.dataset.id; e.dataTransfer.effectAllowed = 'move'; e.dataTransfer.setData('text/plain', dragging); } };
+main.ondragover = e => { const z = zone(e); if (!dragging || !z) return; e.preventDefault(); if (!z.classList.contains('over')) { main.querySelectorAll('.over').forEach(x => x.classList.remove('over')); z.classList.add('over'); } };
+main.ondragend = () => { dragging = null; main.querySelectorAll('.over').forEach(x => x.classList.remove('over')); };
+main.ondrop = e => { const z = zone(e), id = dragging; if (!id || !z) return; e.preventDefault(); dragging = null; main.querySelectorAll('.over').forEach(x => x.classList.remove('over')); move(id, z.dataset.day || '', z.dataset.q); };
 document.querySelector('main').oncontextmenu = e => { const r = e.target.closest('.t'); if (r) { e.preventDefault(); edit(r.dataset.id); } };
 
 // ---------- Start: find the token (not needed in the PC app), then load ----------
@@ -340,7 +305,6 @@ async function boardToken() {
 })().catch(e => status(e.message));
 document.addEventListener('visibilitychange', refresh);
 setInterval(refresh, 60000);
-paint();
 </script>
 </body>
 </html>
