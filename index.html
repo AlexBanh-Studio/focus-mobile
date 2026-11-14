@@ -5,94 +5,245 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#000000">
 <link rel="manifest" href="manifest.json">
+<link rel="icon" href="icon.png">
 <title>Focus</title>
 <style>
-  body{margin:0;background:#000;color:#eee;font:17px/1.4 -apple-system,Roboto,system-ui,sans-serif;padding:32px 16px 96px}
+  body{margin:0;background:#000;color:#eee;font:17px/1.4 -apple-system,Roboto,"Segoe UI",system-ui,sans-serif;padding:32px 16px 96px}
   h1{font-size:13px;font-weight:400;color:#777;margin:22px 0 4px;letter-spacing:.06em;text-transform:uppercase}
-  .t{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid #1a1a1a;font-size:22px;align-items:flex-start}
-  .t .c{flex:none;width:24px;height:24px;border:2px solid #555;border-radius:50%;margin-top:5px}
+  .t{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid #1a1a1a;font-size:22px;align-items:flex-start;cursor:default}
+  .t .c{flex:none;width:24px;height:24px;border:2px solid #555;border-radius:50%;margin-top:5px;cursor:pointer}
+  .t .x{flex:1;min-width:0;overflow-wrap:anywhere}
   .t.done{color:#555;font-size:17px}.t.done .c{border-color:#333;background:#333;margin-top:2px}
-  .n{font-size:14px;color:#888}
-  #status{position:fixed;top:0;left:0;right:0;padding:6px 16px;font-size:12px;color:#666;background:#000}
-  #add{position:fixed;bottom:0;left:0;right:0;display:flex;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#000;border-top:1px solid #1a1a1a}
-  input{flex:1;min-width:0;background:#111;color:#eee;border:0;border-radius:8px;padding:12px;font-size:17px}
-  button{background:#f60;color:#000;border:0;border-radius:8px;padding:0 16px;margin-left:8px;font-size:17px;font-weight:600}
+  .t.on .x{color:#f60}
+  .t .b{flex:none;background:none;color:#555;border:0;padding:4px 6px;margin:0;font-size:16px;font-weight:400;cursor:pointer}
+  .t .b:hover{color:#f60}
+  #rest .t{font-size:15px;padding:7px 0;gap:10px}#rest .t .c{width:16px;height:16px;margin-top:2px}#rest .t .b{font-size:13px;padding:1px 6px}
+  .n{font-size:14px;color:#888}#rest .n{font-size:12px}
+  #status{position:fixed;top:0;left:0;right:0;padding:6px 16px;font-size:12px;color:#666;background:#000;z-index:2}
+  #timer{display:flex;flex-wrap:wrap;align-items:center;gap:8px 14px;padding:10px 0 14px;border-bottom:1px solid #1a1a1a}
+  #clock{font-size:40px;font-weight:200;font-variant-numeric:tabular-nums;min-width:120px}
+  #tt{flex:1;min-width:120px;color:#888;font-size:15px}#timer.run #tt{color:#f60}
+  #timer button{padding:8px 12px;margin:0;font-size:15px;background:#222;color:#eee}
+  #timer button.sel,#timer .go{background:#f60;color:#000}
+  #timer.run .idle,#timer:not(.run) .live{display:none}
+  #add{position:fixed;bottom:0;left:0;right:0;display:flex;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#000;border-top:1px solid #1a1a1a;z-index:2}
+  input,select{background:#111;color:#eee;border:0;border-radius:8px;padding:12px;font-size:17px;font-family:inherit}
+  #add input{flex:1;min-width:0}#add select{margin-right:8px;max-width:104px;padding:12px 6px}
+  button{background:#f60;color:#000;border:0;border-radius:8px;padding:0 16px;margin-left:8px;font-size:17px;font-weight:600;font-family:inherit}
   .t{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
   #mic{background:#222;color:#eee;padding:0;min-width:96px;min-height:64px;font-size:30px;line-height:1;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}#mic.on{background:#c00}#mic small{display:block;font-size:11px;color:#aaa;margin-top:2px}
-  dialog{margin:56px auto auto;background:#111;color:#eee;border:0;border-radius:12px;width:calc(100% - 32px);box-sizing:border-box;padding:16px}
+  dialog{margin:56px auto auto;background:#111;color:#eee;border:0;border-radius:12px;width:calc(100% - 32px);max-width:520px;box-sizing:border-box;padding:16px}
   dialog::backdrop{background:#000a}textarea{width:100%;box-sizing:border-box;background:#000;color:#eee;border:0;border-radius:8px;padding:12px;font-family:inherit;font-size:15px;margin:8px 0;min-height:80px}
-  dialog input{width:100%;box-sizing:border-box;background:#000}dialog button{padding:10px 16px}dialog menu{display:flex;justify-content:flex-end;padding:0;margin:0}
-  #setup{display:none;padding:8px 0}#setup input{width:100%;box-sizing:border-box;margin:8px 0}
+  dialog input[type=text]{width:100%;box-sizing:border-box;background:#000}dialog select{background:#000;font-size:15px;padding:10px}dialog button{padding:10px 16px}
+  dialog menu{display:flex;justify-content:flex-end;padding:0;margin:12px 0 0}dialog .r{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:center;font-size:15px}
+  dialog label{display:flex;align-items:center;gap:6px}dialog input[type=checkbox]{width:20px;height:20px;accent-color:#f60}
+  .q{background:#222;color:#eee}
+  #setup{display:none;padding:8px 0}#setup input{width:100%;box-sizing:border-box;margin:8px 0}#setup button{margin:0;padding:10px 16px}
+  @media (min-width:900px){
+    body{padding:40px 40px 96px;max-width:1240px;margin:0 auto}
+    main{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr);gap:56px}
+    #mic{min-width:56px;min-height:0;font-size:20px}#add{padding-left:max(40px,calc(50vw - 620px));padding-right:max(40px,calc(50vw - 620px))}
+  }
 </style>
 </head>
 <body>
 <div id="status">…</div>
 <div id="setup">
-  <h1>Token</h1>
-  <p class="n">A GitHub fine-grained token with Contents read/write on AlexBanh-Studio/focus-data. Stays on this phone.</p>
-  <input id="tok" placeholder="github_pat_…" autocomplete="off"><button onclick="setTok()">Save</button>
+  <h1 id="st">Token</h1>
+  <p class="n" id="sn">A GitHub fine-grained token with Contents read/write on AlexBanh-Studio/focus-data.</p>
+  <input id="tok" placeholder="github_pat_…" autocomplete="off"><button id="sb" onclick="setTok()">Save</button>
 </div>
-<div id="list"></div>
-<form id="add" onsubmit="add(event)"><input id="title" placeholder="Add for today" autocomplete="off"><button type="button" id="mic" onpointerdown="talk(event)" onpointerup="hush()" onpointercancel="hush()" oncontextmenu="return false">🎤</button><button>Add</button></form>
-<dialog id="edit"><form method="dialog"><input id="et" autocomplete="off"><textarea id="en" placeholder="Notes"></textarea><menu><button value="" style="background:#222;color:#eee">Cancel</button><button value="ok">Save</button></menu></form></dialog>
+<div id="timer">
+  <span id="clock">25:00</span><span id="tt">Focus</span>
+  <span class="idle" id="durs"><button data-m="25">25</button><button data-m="50">50</button><button data-m="90">90</button><button data-m="0" title="Open stopwatch">∞</button></span>
+  <button class="idle go" onclick="begin(null)">Start</button>
+  <button class="live go" onclick="stop()" title="Stop and log the time">Stop</button><button class="live" onclick="cancel()" title="Discard this session">Cancel</button>
+  <span class="n" id="tday"></span>
+</div>
+<main><div id="today"></div><div id="rest"></div></main>
+<form id="add" onsubmit="add(event)"><select id="where" title="Where the new task goes"><option value="today">Today</option><option value="1-1">Urgent · important</option><option value="1-2">Important</option><option value="2-1">Urgent</option><option value="2-2">Later</option><option value="">Inbox</option></select><input id="title" placeholder="Add a task" autocomplete="off"><button type="button" id="mic" onpointerdown="talk(event)" onpointerup="hush()" onpointercancel="hush()" oncontextmenu="return false">🎤</button><button>Add</button></form>
+<dialog id="edit"><form method="dialog">
+  <input type="text" id="et" autocomplete="off"><textarea id="en" placeholder="Notes"></textarea>
+  <div class="r">
+    <select id="eq"><option value="1-1">Urgent · important</option><option value="1-2">Important</option><option value="2-1">Urgent</option><option value="2-2">Later</option><option value="">Inbox</option></select>
+    <label><input type="checkbox" id="ed">Today</label>
+    <select id="eb"><option value="">Anytime</option><option>Morning</option><option>Midday</option><option>Afternoon</option><option>Evening</option></select>
+    <label><input type="checkbox" id="ew">Waiting on</label>
+  </div>
+  <menu><button type="button" class="q" id="del" style="margin:0 auto 0 0">Delete</button><button value="" class="q">Cancel</button><button value="ok">Save</button></menu>
+</form></dialog>
 <script>
-const API = 'https://api.github.com/repos/AlexBanh-Studio/focus-data/contents/tasks.json';
+// One page, three places: the phone (GitHub Pages, token kept on the phone), the PC app (pc/app.py serves this
+// file and passes the calls on to GitHub with the PC's own git sign-in) and the Team board (/focus/, token kept
+// in the signed-in person's focusKeys document). All read and write the same files as the Mac app.
+const PC = location.port === '47816';
+const BOARD = /^team-board/.test(location.hostname);
+const api = name => PC ? '/gh/' + name : 'https://api.github.com/repos/AlexBanh-Studio/focus-data/contents/' + name;
 const BLOCKS = ['Morning', 'Midday', 'Afternoon', 'Evening'];
-let tok = localStorage.tok, tasks = [], sha = '', pending = [], busy = false;
+const QUADS = [['1-1', 'Urgent · important'], ['1-2', 'Important'], ['2-1', 'Urgent'], ['2-2', 'Later'], ['', 'Inbox']];
+const F = { tasks: { name: 'tasks.json', data: [], sha: '', pending: [], busy: false }, sessions: { name: 'sessions.json', data: [], sha: '', pending: [], busy: false } };
+let tok = PC ? 'pc' : localStorage.tok || '';
+let keys = { set: t => { localStorage.tok = t; }, clear: () => { delete localStorage.tok; } };   // where the token is kept
 const hash = location.hash.match(/^#t=(.+)/);
 if (hash) { tok = localStorage.tok = hash[1]; history.replaceState(null, '', location.pathname); }
 const $ = id => document.getElementById(id);
 const day = (d = new Date()) => new Date(d - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10);
-const now = () => new Date().toISOString().replace(/\.\d+/, '');
+const iso = d => new Date(d).toISOString().replace(/\.\d+/, '');
+const now = () => iso(Date.now());
+const uuid = () => crypto.randomUUID().toUpperCase();
 const isToday = t => (t.day && t.day <= day()) || (t.due && t.due <= day());
 // ser-start: same bytes as the Mac app writes (sorted keys, "key" : value, 2-space indent), so git diffs stay small
 const ser = a => '[\n' + a.map(t => '  {\n' + Object.keys(t).sort().map(k => '    "' + k + '" : ' + JSON.stringify(t[k])).join(',\n') + '\n  }').join(',\n') + '\n]';
 // ser-end
 const b64 = s => { const b = new TextEncoder().encode(s); let r = ''; for (let i = 0; i < b.length; i += 8192) r += String.fromCharCode(...b.subarray(i, i + 8192)); return btoa(r); };
 const unb64 = s => new TextDecoder().decode(Uint8Array.from(atob(s.replace(/\n/g, '')), c => c.charCodeAt(0)));
-const esc = s => s.replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const status = s => { $('status').textContent = s; };
+const synced = () => status('Synced ' + new Date().toTimeString().slice(0, 5));
+const dur = s => { const h = Math.floor(s / 3600), m = Math.floor(s % 3600 / 60); return h ? h + ' h ' + String(m).padStart(2, '0') : m + ' min'; };
 
-async function gh(method, body) {
-  const r = await fetch(API, { method, headers: { Authorization: 'Bearer ' + tok, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, body: body && JSON.stringify(body) });
+// ---------- Sync: each file is read whole, changed, and written back; a write that lost a race is redone on the fresh copy ----------
+async function gh(f, method, body) {
+  const r = await fetch(api(f.name), { method, cache: 'no-store', headers: { ...(PC ? {} : { Authorization: 'Bearer ' + tok }), Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }, body: body && JSON.stringify(body) });
   if (!r.ok) throw new Error(method + ' ' + r.status);
   return r.json();
 }
-async function load() {
+async function load(f) {
+  const j = await gh(f, 'GET');
+  f.sha = j.sha; f.data = JSON.parse(unb64(j.content));
+  f.pending.forEach(p => p(f.data));   // edits not yet saved, re-applied on the fresh copy
+}
+async function loadAll() {
   status('Loading…');
-  const j = await gh('GET');
-  sha = j.sha; tasks = JSON.parse(unb64(j.content));
-  pending.forEach(f => f(tasks));   // edits not yet saved, re-applied on the fresh copy
-  render(); status('Synced ' + new Date().toTimeString().slice(0, 5));
+  await Promise.all([load(F.tasks), load(F.sessions)]);
+  render(); synced();
 }
-function fail(e) { status(e.message); if (/40[134]/.test(e.message)) { delete localStorage.tok; tok = ''; $('setup').style.display = 'block'; } }
-async function flush() {
-  if (busy || !pending.length || !tok) return;
-  busy = true; const n = pending.length;
+function fail(e) {
+  status(e.message);
+  if (!PC && /40[134]/.test(e.message)) { keys.clear(); tok = ''; askToken(); }
+}
+async function flush(f) {
+  if (f.busy || !f.pending.length || !tok) return;
+  f.busy = true; const n = f.pending.length;
   try {
-    const j = await gh('PUT', { message: 'Focus mobile: update ' + new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace('T', ' '), content: b64(ser(tasks)), sha });
-    sha = j.content.sha; pending.splice(0, n); status('Synced ' + new Date().toTimeString().slice(0, 5));
+    const j = await gh(f, 'PUT', { message: 'Focus ' + (PC ? 'PC' : BOARD ? 'board' : 'mobile') + ': update ' + new Date(Date.now() - new Date().getTimezoneOffset() * 6e4).toISOString().slice(0, 16).replace('T', ' '), content: b64(ser(f.data)), sha: f.sha });
+    f.sha = j.content.sha; f.pending.splice(0, n); synced();
   } catch (e) {
-    if (/40[134]/.test(e.message)) { fail(e); busy = false; return; }
+    if (!PC && /40[134]/.test(e.message)) { fail(e); f.busy = false; return; }
     status('Retrying… ' + e.message);           // someone else saved first: reload, re-apply, try again
-    try { await load(); } catch (e2) { fail(e2); }
+    try { await load(f); render(); } catch (e2) { fail(e2); }
   }
-  busy = false;
-  if (pending.length) setTimeout(flush, 2000);
+  f.busy = false;
+  if (f.pending.length) setTimeout(() => flush(f), 2000);
 }
-function commit(f) { f(tasks); pending.push(f); render(); flush(); }
+function commit(fn, f = F.tasks) { fn(f.data); f.pending.push(fn); render(); flush(f); }
+const idle = () => !F.tasks.pending.length && !F.sessions.pending.length;
+const refresh = () => { if (!document.hidden && tok && idle()) loadAll().catch(fail); };
+
+// ---------- Tasks (same rules as the Mac app's Store) ----------
+const find = (ts, id) => ts.find(t => t.id === id);
+function offToday(t) { delete t.day; delete t.block; if (t.due && t.due <= day()) delete t.due; }
 function toggle(id) {
-  const at = now();
-  commit(ts => { const t = ts.find(t => t.id === id); if (!t) return; t.done = !t.done; if (t.done) t.doneAt = at; else delete t.doneAt; });
+  const at = now(), copy = uuid();
+  commit(ts => {
+    const t = find(ts, id); if (!t) return;
+    if (t.recurring && !t.done) {            // a recurring task stays open: ticking it logs a done copy
+      ts.push({ ...t, id: copy, recurring: false, done: true, doneAt: at });
+      if (t.day != null) { delete t.day; delete t.block; }
+    } else { t.done = !t.done; if (t.done) t.doneAt = at; else delete t.doneAt; }
+  });
+}
+// Ctrl-click: off today into Later (2-2); one already in Later comes back as urgent + important for today.
+function later(id) {
+  commit(ts => {
+    const t = find(ts, id); if (!t) return;
+    t.waiting = false;
+    if (t.quadrant === '2-2' && !isToday(t)) { t.quadrant = '1-1'; t.day = day(); } else { t.quadrant = '2-2'; offToday(t); }
+  });
 }
 function add(e) {
   e.preventDefault();
-  const title = $('title').value.trim(); if (!title) return;
+  const title = $('title').value.trim(), w = $('where').value; if (!title) return;
   $('title').value = '';
-  const t = { id: crypto.randomUUID().toUpperCase(), title, notes: '', quadrant: '1-1', project: '', day: day(), recurring: false, waiting: false, done: false, createdAt: now(), source: 'mobile' };
+  const t = { id: uuid(), title, notes: '', quadrant: w === 'today' ? '1-1' : w, project: '', recurring: false, waiting: false, done: false, createdAt: now(), source: PC ? 'pc' : BOARD ? 'board' : 'mobile' };
+  if (w === 'today') t.day = day();
   commit(ts => ts.push({ ...t }));
 }
-// Chrome on Android sends this to Google's speech recognizer. Hold = talk, words land in the field on release; quick tap = switch English/French.
+let editing;
+function edit(id) {
+  const t = find(F.tasks.data, id); if (!t) return;
+  editing = id; $('et').value = t.title; $('en').value = t.notes || ''; $('eq').value = t.quadrant || '';
+  $('ed').checked = !!isToday(t); $('eb').value = t.block || ''; $('ew').checked = !!t.waiting;
+  $('del').textContent = 'Delete'; $('edit').returnValue = ''; $('edit').showModal();
+}
+$('edit').onclose = () => {
+  const title = $('et').value.trim(), notes = $('en').value.trim(), id = editing;
+  const q = $('eq').value, on = $('ed').checked, block = $('eb').value, waiting = $('ew').checked;
+  if ($('edit').returnValue !== 'ok' || !title) return;
+  commit(ts => {
+    const t = find(ts, id); if (!t) return;
+    t.title = title; t.notes = notes; t.quadrant = q; t.waiting = waiting;
+    if (on && !isToday(t)) t.day = day();
+    if (!on && isToday(t)) offToday(t);
+    if (on && block) t.block = block; else delete t.block;
+  });
+};
+$('del').onclick = () => {
+  if ($('del').textContent === 'Delete') { $('del').textContent = 'Really delete?'; return; }
+  const id = editing; $('edit').close('');
+  commit(ts => { const i = ts.findIndex(t => t.id === id); if (i >= 0) ts.splice(i, 1); });
+};
+
+// ---------- Focus timer: one session at a time, a countdown or an open stopwatch (0), kept on this device while it runs ----------
+let run = JSON.parse(localStorage.run || 'null');   // { start (ms), taskId, title, minutes }
+const minutes = () => localStorage.minutes === undefined ? 25 : +localStorage.minutes;
+function begin(id) {
+  if (run) stop();
+  const t = id && find(F.tasks.data, id);
+  run = { start: Date.now(), taskId: t ? t.id : null, title: t ? t.title : 'Focus', minutes: minutes() };
+  localStorage.run = JSON.stringify(run);
+  if (window.Notification && Notification.permission === 'default') Notification.requestPermission();
+  paint(); render();
+}
+function stop() {
+  if (!run) return;
+  const r = run, end = r.minutes > 0 ? Math.min(Date.now(), r.start + r.minutes * 6e4) : Date.now();
+  const seconds = Math.floor((end - r.start) / 1000);
+  run = null; delete localStorage.run;
+  if (seconds >= 60) {
+    const s = { id: uuid(), title: r.title, start: iso(r.start), end: iso(end), seconds, source: PC ? 'pc' : BOARD ? 'board' : 'mobile' };
+    if (r.taskId) s.taskId = r.taskId;
+    commit(ss => ss.push({ ...s }), F.sessions);
+  }
+  paint(); render();
+  return seconds;
+}
+function cancel() { run = null; delete localStorage.run; paint(); render(); }
+function ding() {
+  try {
+    const a = new AudioContext();
+    [0, .35, .7].forEach(d => { const o = a.createOscillator(), g = a.createGain(); o.frequency.value = 880; o.connect(g); g.connect(a.destination); g.gain.setValueAtTime(.25, a.currentTime + d); g.gain.exponentialRampToValueAtTime(.001, a.currentTime + d + .3); o.start(a.currentTime + d); o.stop(a.currentTime + d + .3); });
+  } catch (e) {}
+}
+const clock = s => { s = Math.max(0, s); const h = Math.floor(s / 3600); return (h ? h + ':' + String(Math.floor(s / 60) % 60).padStart(2, '0') : Math.floor(s / 60)) + ':' + String(s % 60).padStart(2, '0'); };
+function paint() {
+  if (run && run.minutes > 0 && Date.now() >= run.start + run.minutes * 6e4) {
+    const r = run; stop(); ding();
+    if (window.Notification && Notification.permission === 'granted') try { new Notification('Focus done', { body: r.title + ' · ' + r.minutes + ' min logged' }); } catch (e) {}
+  }
+  const el = Math.floor((Date.now() - (run ? run.start : 0)) / 1000);
+  const shown = run ? clock(run.minutes > 0 ? run.minutes * 60 - el : el) : minutes() ? clock(minutes() * 60) : '0:00';
+  $('clock').textContent = shown; $('tt').textContent = run ? run.title : 'Focus';
+  $('timer').className = run ? 'run' : '';
+  document.title = run ? shown + ' · Focus' : 'Focus';
+  for (const b of $('durs').children) b.className = +b.dataset.m === minutes() ? 'sel' : '';
+  const t = day(), secs = F.sessions.data.reduce((n, s) => n + (day(new Date(s.start)) === t ? s.seconds : 0), 0);
+  $('tday').textContent = secs ? 'Today ' + dur(secs) : '';
+}
+$('durs').onclick = e => { if (e.target.dataset.m !== undefined) { localStorage.minutes = e.target.dataset.m; paint(); } };
+setInterval(paint, 500);
+
+// ---------- Voice (Chrome on Android sends this to Google's speech recognizer). Hold = talk, quick tap = switch English/French ----------
 const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
 let rec, downAt;
 const micLabel = () => { $('mic').innerHTML = '🎤<small>' + (localStorage.lang || 'en-US').slice(0, 2).toUpperCase() + '</small>'; };
@@ -108,36 +259,88 @@ function talk(e) {
 function hush() {
   if (!rec) return;
   if (Date.now() - downAt < 300) { rec.abort(); localStorage.lang = localStorage.lang === 'fr-BE' ? 'en-US' : 'fr-BE'; micLabel(); status('Voice: ' + localStorage.lang); }
-  else { rec.stop(); status('Synced ' + new Date().toTimeString().slice(0, 5)); }   // stop() still delivers the last words
+  else { rec.stop(); synced(); }   // stop() still delivers the last words
   rec = null;
 }
 micLabel();
-if (!SR) $('mic').style.display = 'none';
-// Hold a task (Android fires contextmenu on long press) to edit its title and notes.
-let editing;
-function edit(id) {
-  const t = tasks.find(t => t.id === id); if (!t) return;
-  editing = id; $('et').value = t.title; $('en').value = t.notes || ''; $('edit').returnValue = ''; $('edit').showModal();
-}
-$('edit').onclose = () => {
-  const title = $('et').value.trim(), notes = $('en').value.trim(), id = editing;
-  if ($('edit').returnValue !== 'ok' || !title) return;
-  commit(ts => { const t = ts.find(t => t.id === id); if (t) { t.title = title; t.notes = notes; } });
-};
-function setTok() { tok = localStorage.tok = $('tok').value.trim(); $('setup').style.display = 'none'; load().catch(fail); }
-const row = t => '<div class="t' + (t.done ? ' done' : '') + '" onclick="toggle(\'' + t.id + '\')" oncontextmenu="edit(\'' + t.id + '\');return false"><div class="c"></div><div>' + esc(t.title)
-  + (t.waiting ? ' <span class="n">· waiting</span>' : '') + (t.notes ? '<div class="n">' + esc(t.notes) + '</div>' : '') + '</div></div>';
+if (!SR || PC) $('mic').style.display = 'none';
+
+// ---------- Page ----------
+const row = (t, extra = '') => '<div class="t' + (t.done ? ' done' : '') + (run && run.taskId === t.id ? ' on' : '') + '" data-id="' + esc(t.id) + '"><div class="c"></div><div class="x">' + esc(t.title)
+  + (extra ? ' <span class="n">· ' + esc(extra) + '</span>' : '') + (t.waiting ? ' <span class="n">· waiting</span>' : '') + (t.recurring ? ' <span class="n">· repeats</span>' : '') + (t.notes ? '<div class="n">' + esc(t.notes) + '</div>' : '') + '</div>'
+  + (t.done ? '' : '<button class="b" data-a="go" title="Start a focus session on this">▶</button>') + '<button class="b" data-a="edit" title="Edit, move, delete">⋯</button></div>';
+const dayLabel = d => new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short' });
 function render() {
-  const open = tasks.filter(t => !t.done && isToday(t));
-  const done = tasks.filter(t => t.done && t.doneAt && day(new Date(t.doneAt)) === day());
+  const ts = F.tasks.data, today = day();
+  const open = ts.filter(t => !t.done && isToday(t));
+  const done = ts.filter(t => t.done && t.doneAt && day(new Date(t.doneAt)) === today);
   let html = '';
-  for (const b of [...BLOCKS, '']) { const g = open.filter(t => (t.block || '') === b); if (g.length) html += '<h1>' + (b || 'Anytime') + '</h1>' + g.map(row).join(''); }
+  for (const b of [...BLOCKS, '']) { const g = open.filter(t => (t.block || '') === b); if (g.length) html += '<h1>' + (b || (open.length === g.length ? 'Today' : 'Anytime')) + '</h1>' + g.map(t => row(t)).join(''); }
   if (!open.length) html += '<h1>Today</h1><p class="n">Nothing left.</p>';
-  if (done.length) html += '<h1>Done today · ' + done.length + '</h1>' + done.map(row).join('');
-  $('list').innerHTML = html;
+  if (done.length) html += '<h1>Done today · ' + done.length + '</h1>' + done.map(t => row(t)).join('');
+  $('today').innerHTML = html;
+
+  const limit = day(new Date(Date.now() + 7 * 864e5));
+  const up = ts.filter(t => !t.done && !isToday(t) && (t.day || t.due) && (t.day || t.due) <= limit).sort((a, b) => (a.day || a.due) < (b.day || b.due) ? -1 : 1);
+  const upIds = new Set(up.map(t => t.id));
+  html = up.length ? '<h1>Next 7 days · ' + up.length + '</h1>' + up.map(t => row(t, dayLabel(t.day || t.due))).join('') : '';
+  for (const [q, name] of QUADS) {
+    const g = ts.filter(t => !t.done && !t.waiting && (t.quadrant || '') === q && !isToday(t) && !upIds.has(t.id));
+    if (g.length) html += '<h1>' + name + ' · ' + g.length + '</h1>' + g.map(t => row(t)).join('');
+  }
+  const w = ts.filter(t => !t.done && t.waiting && !isToday(t) && !upIds.has(t.id));
+  if (w.length) html += '<h1>Waiting on · ' + w.length + '</h1>' + w.map(t => row(t)).join('');
+  $('rest').innerHTML = html;
+  paint();
 }
-if (tok) load().catch(fail); else $('setup').style.display = 'block';
-document.addEventListener('visibilitychange', () => { if (!document.hidden && tok && !pending.length) load().catch(fail); });
+// Tap or click the circle to tick (on a touch screen the whole row); ▶ starts the timer on the task; ⋯, a right-click or a long press edits it.
+const touch = matchMedia('(pointer: coarse)').matches;
+document.querySelector('main').onclick = e => {
+  const r = e.target.closest('.t'); if (!r) return;
+  const id = r.dataset.id, a = e.target.dataset.a;
+  if (a === 'go') begin(id);
+  else if (a === 'edit') edit(id);
+  else if (e.ctrlKey || e.metaKey) later(id);
+  else if (touch || e.target.classList.contains('c')) toggle(id);
+  else edit(id);
+};
+document.querySelector('main').oncontextmenu = e => { const r = e.target.closest('.t'); if (r) { e.preventDefault(); edit(r.dataset.id); } };
+
+// ---------- Start: find the token (not needed in the PC app), then load ----------
+function askToken(title, note, button) {
+  $('st').textContent = title || 'Token'; if (note) $('sn').textContent = note; $('sb').textContent = button || 'Save';
+  $('tok').style.display = button ? 'none' : ''; $('setup').style.display = 'block';
+}
+let signIn;
+async function setTok() {
+  if (signIn) return signIn();
+  const t = $('tok').value.trim(); if (!t) return;
+  try { await keys.set(t); } catch (e) { status('Could not save the token: ' + e.message); return; }
+  tok = t; $('setup').style.display = 'none'; loadAll().catch(fail);
+}
+// On the Team board the token lives in the signed-in person's own document, so every device signed in there has it.
+async function boardToken() {
+  const V = 'https://www.gstatic.com/firebasejs/12.19.0/';
+  const [{ auth, db }, A, D] = await Promise.all([import('/js/fb.js'), import(V + 'firebase-auth.js'), import(V + 'firebase-firestore.js')]);
+  A.getRedirectResult(auth).catch(() => {});
+  const user = await new Promise(ok => A.onAuthStateChanged(auth, u => {
+    if (u) { signIn = null; $('setup').style.display = 'none'; return ok(u); }
+    signIn = () => { const p = new A.GoogleAuthProvider(); A.signInWithPopup(auth, p).catch(() => A.signInWithRedirect(auth, p)); };
+    askToken('Focus', 'Sign in with your Team board account.', 'Sign in');
+  }));
+  const ref = D.doc(db, 'focusKeys', user.email.toLowerCase());
+  keys = { set: t => D.setDoc(ref, { token: t, updatedAt: D.serverTimestamp() }), clear: () => {} };
+  const snap = await D.getDoc(ref);
+  return snap.exists() ? snap.data().token : '';
+}
+(async () => {
+  if (BOARD) { status('Signing in…'); tok = await boardToken(); }
+  if (tok) loadAll().catch(fail);
+  else { status(''); askToken('Token', BOARD ? 'Paste the GitHub token for AlexBanh-Studio/focus-data once (fine-grained, Contents read/write). It is kept in your Team board account, so every device signed in there has it.' : ''); }
+})().catch(e => status(e.message));
+document.addEventListener('visibilitychange', refresh);
+setInterval(refresh, 60000);
+paint();
 </script>
 </body>
 </html>
