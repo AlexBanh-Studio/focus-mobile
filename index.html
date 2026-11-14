@@ -77,7 +77,7 @@
 // file and passes the calls on to GitHub with the PC's own git sign-in) and the Team board (/focus/, token kept
 // in the signed-in person's focusKeys document). All read and write the same files as the Mac app.
 const PC = location.port === '47816';
-const BOARD = /^team-board/.test(location.hostname);
+const BOARD = !PC && location.pathname.startsWith('/focus/');   // on the Team board the page lives at /focus/
 const api = name => PC ? '/gh/' + name : 'https://api.github.com/repos/AlexBanh-Studio/focus-data/contents/' + name;
 const BLOCKS = ['Morning', 'Midday', 'Afternoon', 'Evening'];
 const QUADS = [['1-1', 'Urgent · important'], ['1-2', 'Important'], ['2-1', 'Urgent'], ['2-2', 'Later'], ['', 'Inbox']];
