@@ -20,6 +20,7 @@
   .t .b{flex:none;background:none;color:#555;border:0;padding:4px 6px;margin:0;font-size:16px;font-weight:400;cursor:pointer}
   .t .b:hover{color:#f60}
   #rest .t{font-size:15px;padding:7px 0;gap:10px}#rest .t .c{width:16px;height:16px;margin-top:2px}#rest .t .b{font-size:13px;padding:1px 6px}
+  .sub{margin-left:38px}#today .sub .t,#rest .sub .t{font-size:15px;padding:7px 0}
   .n{font-size:14px;color:#888}#rest .n{font-size:12px}
   #status{position:fixed;top:0;left:0;right:0;padding:6px 16px;font-size:12px;color:#666;background:#000;z-index:2}
   #add{position:fixed;bottom:0;left:0;right:0;display:flex;margin:0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));background:#000;border-top:1px solid #1a1a1a;z-index:2}
@@ -36,10 +37,10 @@
   .q{background:#222;color:#eee}
   #setup{display:none;padding:8px 0}#setup input{width:100%;box-sizing:border-box;margin:8px 0}#setup button{margin:0;padding:10px 16px}
   @media (min-width:900px){
-    /* PC: five day columns side by side, then one column with the tasks that have no day; everything small. */
+    /* PC: seven day columns side by side, then one column with the tasks that have no day; everything small. */
     body{padding:30px 16px 0;font-size:12px}
-    main{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,1.3fr);gap:16px;height:calc(100vh - 86px)}
-    #today{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;min-height:0}
+    main{display:grid;grid-template-columns:minmax(0,7fr) minmax(0,1.3fr);gap:16px;height:calc(100vh - 86px)}
+    #today{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:9px;min-height:0}
     #today .d,#rest{overflow-y:auto;min-height:0;padding:0 6px 16px 2px;scrollbar-width:thin;scrollbar-color:#222 #000}
     #rest{border-left:1px solid #1a1a1a;padding-left:14px}
     h1{font-size:10px;margin:12px 0 2px}.d>h1:first-child{margin-top:0;position:sticky;top:0;background:#000;padding:2px 0 4px;z-index:1}
@@ -47,6 +48,7 @@
     .t .c,#rest .t .c,#today .d:not(.now) .t .c,.t.done .c{width:11px;height:11px;margin-top:2px;border-width:1.5px}
     .t .b,#rest .t .b{font-size:11px;padding:0 3px}.n,#rest .n{font-size:10px}.e{font-size:11px}
     #status{font-size:11px;padding:5px 16px}
+    #today .sub .t,#rest .sub .t{font-size:11px;padding:2px 0}.sub{margin-left:16px}
     #add{padding:8px 16px}#add input,#add select,#add button{font-size:13px;padding:7px 10px}#add select{max-width:150px}
     #mic{min-width:44px;min-height:0;font-size:15px}
   }
@@ -141,27 +143,27 @@ const refresh = () => { if (!document.hidden && tok && idle()) loadAll().catch(f
 
 // ---------- Tasks (same rules as the Mac app's Store) ----------
 const find = (ts, id) => ts.find(t => t.id === id);
-// The plan is the next 5 days, today first. A task sits on its day (or its due date); anything older counts as today.
-const week = () => Array.from({ length: 5 }, (_, i) => day(new Date(Date.now() + i * 864e5)));
+// The plan is the next 7 days, today first. A task sits on its day (or its due date); anything older counts as today.
+const week = () => Array.from({ length: 7 }, (_, i) => day(new Date(Date.now() + i * 864e5)));
 const dayOf = t => isToday(t) ? day() : t.day || t.due || '';
-const planned = t => { const d = dayOf(t); return d && d <= week()[4]; };
+const planned = t => { const d = dayOf(t); return d && d <= week()[6]; };
 const dayName = (d, i) => (i === 0 ? 'Today · ' : i === 1 ? 'Tomorrow · ' : '') + new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: i > 1 ? 'long' : 'short', day: 'numeric', month: 'short' });
 function setDay(t, d) {
   const td = day();
   if (d) { t.day = d; if (d > td && t.due && t.due <= td) delete t.due; }
-  else { delete t.day; delete t.block; if (t.due && t.due <= week()[4]) delete t.due; }
+  else { delete t.day; delete t.block; delete t.start; delete t.end; if (t.due && t.due <= week()[6]) delete t.due; }
 }
 function move(id, d, q) {      // dropped on a day, or on a quadrant (off the plan)
   commit(ts => { const t = find(ts, id); if (!t) return; setDay(t, d); if (!d) { t.quadrant = q; t.waiting = false; } });
 }
-function offToday(t) { delete t.day; delete t.block; if (t.due && t.due <= day()) delete t.due; }
+function offToday(t) { delete t.day; delete t.block; delete t.start; delete t.end; if (t.due && t.due <= day()) delete t.due; }
 function toggle(id) {
   const at = now(), copy = uuid();
   commit(ts => {
     const t = find(ts, id); if (!t) return;
     if (t.recurring && !t.done) {            // a recurring task stays open: ticking it logs a done copy
       ts.push({ ...t, id: copy, recurring: false, done: true, doneAt: at });
-      if (t.day != null) { delete t.day; delete t.block; }
+      if (t.day != null) { delete t.day; delete t.block; delete t.start; delete t.end; }
     } else { t.done = !t.done; if (t.done) t.doneAt = at; else delete t.doneAt; }
   });
 }
@@ -187,7 +189,7 @@ function edit(id) {
   const t = find(F.tasks.data, id); if (!t) return;
   editing = id; $('et').value = t.title; $('en').value = t.notes || ''; $('eq').value = t.quadrant || '';
   editDay = dayOf(t);
-  $('ed').innerHTML = '<option value="">No day</option>' + week().map((d, i) => '<option value="' + d + '">' + dayName(d, i) + '</option>').join('') + (editDay > week()[4] ? '<option value="' + editDay + '">' + dayName(editDay, 9) + '</option>' : '');
+  $('ed').innerHTML = '<option value="">No day</option>' + week().map((d, i) => '<option value="' + d + '">' + dayName(d, i) + '</option>').join('') + (editDay > week()[6] ? '<option value="' + editDay + '">' + dayName(editDay, 9) + '</option>' : '');
   $('ed').value = editDay; $('eb').value = t.block || ''; $('ew').checked = !!t.waiting;
   $('del').textContent = 'Delete'; $('edit').returnValue = ''; $('edit').showModal();
 }
@@ -205,7 +207,7 @@ $('edit').onclose = () => {
 $('del').onclick = () => {
   if ($('del').textContent === 'Delete') { $('del').textContent = 'Really delete?'; return; }
   const id = editing; $('edit').close('');
-  commit(ts => { const i = ts.findIndex(t => t.id === id); if (i >= 0) ts.splice(i, 1); });
+  commit(ts => { for (let i = ts.length; i--;) if (ts[i].id === id || ts[i].parent === id) ts.splice(i, 1); });
 };
 
 // ---------- Voice (Chrome on Android sends this to Google's speech recognizer). Hold = talk, quick tap = switch English/French ----------
@@ -231,18 +233,28 @@ micLabel();
 if (!SR || PC) $('mic').style.display = 'none';
 
 // ---------- Page ----------
-const row = (t, extra = '') => '<div class="t' + (t.done ? ' done' : '') + '"' + (touch || t.done ? '' : ' draggable="true"') + ' data-id="' + esc(t.id) + '"><div class="c"></div><div class="x">' + esc(t.title)
-  + (extra ? ' <span class="n">· ' + esc(extra) + '</span>' : '') + (t.waiting ? ' <span class="n">· waiting</span>' : '') + (t.recurring ? ' <span class="n">· repeats</span>' : '') + (t.notes ? '<div class="n">' + esc(t.notes) + '</div>' : '') + '</div>'
+const row = (t, extra = '', more = '') => '<div class="t' + (t.done ? ' done' : '') + '"' + (touch || t.done ? '' : ' draggable="true"') + ' data-id="' + esc(t.id) + '"><div class="c"></div><div class="x">' + esc(t.title)
+  + (extra ? ' <span class="n">· ' + esc(extra) + '</span>' : '') + (t.waiting ? ' <span class="n">· waiting</span>' : '') + (t.recurring ? ' <span class="n">· repeats</span>' : '') + (t.notes ? '<div class="n">' + esc(t.notes) + '</div>' : '') + '</div>' + more
   + '<button class="b" data-a="edit" title="Edit, move to a day, delete">⋯</button></div>';
 const order = t => { const i = BLOCKS.indexOf(t.block); return i < 0 ? 9 : i; };
+const times = t => t.start ? t.start + (t.end ? '–' + t.end : '') : '';
+// As in the Mac app, a sub-task is listed only under its parent; the ▸ button opens them.
+const opened = new Set();
+function item(t, extra) {
+  const kids = F.tasks.data.filter(k => k.parent === t.id);
+  if (!kids.length) return row(t, extra);
+  const open = opened.has(t.id);
+  return row(t, extra, '<button class="b" data-a="open" title="Sub-tasks">' + (open ? '▾ ' : '▸ ') + kids.filter(k => k.done).length + '/' + kids.length + '</button>')
+    + (open ? '<div class="sub">' + kids.map(k => row(k, times(k))).join('') + '</div>' : '');
+}
 function render() {
-  const ts = F.tasks.data, today = day(), w = week();
-  const done = ts.filter(t => t.done && t.doneAt && day(new Date(t.doneAt)) === today);
+  const all = F.tasks.data, ids = new Set(all.map(t => t.id)), ts = all.filter(t => !ids.has(t.parent)), today = day(), w = week();
+  const done = all.filter(t => t.done && t.doneAt && day(new Date(t.doneAt)) === today);
   let html = '';
   w.forEach((d, i) => {
-    const g = ts.filter(t => !t.done && dayOf(t) === d).sort((a, b) => order(a) - order(b));
+    const g = ts.filter(t => !t.done && dayOf(t) === d).sort((a, b) => order(a) - order(b) || (a.start || '99').localeCompare(b.start || '99'));
     html += '<div class="d' + (i ? '' : ' now') + '" data-day="' + d + '"><h1>' + dayName(d, i) + (g.length ? ' · ' + g.length : '') + '</h1>'
-      + (g.length ? g.map(t => row(t, t.block || '')).join('') : '<p class="e">' + (i ? '—' : 'Nothing left.') + '</p>')
+      + (g.length ? g.map(t => item(t, times(t) || t.block || '')).join('') : '<p class="e">' + (i ? '—' : 'Nothing left.') + '</p>')
       + (!i && done.length ? '<h1>Done today · ' + done.length + '</h1>' + done.map(t => row(t)).join('') : '') + '</div>';
   });
   $('today').innerHTML = html;
@@ -250,10 +262,10 @@ function render() {
   html = '';
   for (const [q, name] of QUADS) {
     const g = ts.filter(t => !t.done && !t.waiting && (t.quadrant || '') === q && !planned(t));
-    html += '<div class="d" data-q="' + q + '"><h1>' + name + ' · ' + g.length + '</h1>' + g.map(t => row(t, dayOf(t) && dayName(dayOf(t), 9))).join('') + '</div>';
+    html += '<div class="d" data-q="' + q + '"><h1>' + name + ' · ' + g.length + '</h1>' + g.map(t => item(t, dayOf(t) && dayName(dayOf(t), 9))).join('') + '</div>';
   }
   const wt = ts.filter(t => !t.done && t.waiting && !planned(t));
-  if (wt.length) html += '<h1>Waiting on · ' + wt.length + '</h1>' + wt.map(t => row(t, dayOf(t) && dayName(dayOf(t), 9))).join('');
+  if (wt.length) html += '<h1>Waiting on · ' + wt.length + '</h1>' + wt.map(t => item(t, dayOf(t) && dayName(dayOf(t), 9))).join('');
   $('rest').innerHTML = html;
   if (!$('where').options.length || $('where').options[0].value !== today) {
     const keep = $('where').value;
@@ -267,6 +279,7 @@ document.querySelector('main').onclick = e => {
   const r = e.target.closest('.t'); if (!r) return;
   const id = r.dataset.id, a = e.target.dataset.a;
   if (a === 'edit') edit(id);
+  else if (a === 'open') { opened.delete(id) || opened.add(id); render(); }
   else if (e.ctrlKey || e.metaKey) later(id);
   else if (touch || e.target.classList.contains('c')) toggle(id);
   else edit(id);
