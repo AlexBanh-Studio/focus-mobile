@@ -13,7 +13,7 @@
   .t{display:flex;gap:14px;padding:12px 0;border-bottom:1px solid #1a1a1a;font-size:22px;align-items:flex-start;cursor:default}
   .t .c{flex:none;width:24px;height:24px;border:2px solid #555;border-radius:50%;margin-top:5px;cursor:pointer}
   .t .x{flex:1;min-width:0;overflow-wrap:anywhere}
-  .t.done{color:#555;font-size:17px}.t.done .c{border-color:#333;background:#333;margin-top:2px}
+  .t.done{color:#555;font-size:17px}.t.done .x{text-decoration:line-through}.t.done .c{border-color:#333;background:#333;margin-top:2px}
   #today .d:not(.now) .t{font-size:17px;padding:9px 0;gap:12px}#today .d:not(.now) .t .c{width:18px;height:18px;margin-top:3px}
   #today .d.now h1{color:#f60}.over{outline:1px dashed #f60;outline-offset:4px;border-radius:6px}
   .e{color:#444;font-size:13px;margin:4px 0}.t[draggable=true]{cursor:grab}
@@ -83,7 +83,7 @@ const api = name => PC ? '/gh/' + name : 'https://api.github.com/repos/AlexBanh-
 const touch = matchMedia('(pointer: coarse)').matches;
 const BLOCKS = ['Morning', 'Midday', 'Afternoon', 'Evening'];
 const QUADS = [['1-1', 'Urgent · important'], ['1-2', 'Important'], ['2-1', 'Urgent'], ['2-2', 'Later'], ['', 'Inbox']];
-const F = { tasks: { name: 'tasks.json', data: [], sha: '', pending: [], busy: false } };
+const F = { tasks: { name: 'tasks.json', data: [], sha: '', pending: [], busy: false }, events: { name: 'events.json', data: [], sha: '', pending: [], busy: false } };
 let tok = PC ? 'pc' : localStorage.tok || '';
 let keys = { set: t => { localStorage.tok = t; }, clear: () => { delete localStorage.tok; } };   // where the token is kept
 const hash = location.hash.match(/^#t=(.+)/);
@@ -116,7 +116,7 @@ async function load(f) {
 }
 async function loadAll() {
   status('Loading…');
-  await load(F.tasks);
+  await Promise.all([load(F.tasks), load(F.events).catch(() => {})]);   // the calendar is a bonus: tasks still show without it
   render(); synced();
 }
 function fail(e) {
@@ -138,7 +138,7 @@ async function flush(f) {
   if (f.pending.length) setTimeout(() => flush(f), 2000);
 }
 function commit(fn, f = F.tasks) { fn(f.data); f.pending.push(fn); render(); flush(f); }
-const idle = () => !F.tasks.pending.length;
+const idle = () => !F.tasks.pending.length && !F.events.pending.length;
 const refresh = () => { if (!document.hidden && tok && idle()) loadAll().catch(fail); };
 
 // ---------- Tasks (same rules as the Mac app's Store) ----------
@@ -167,6 +167,12 @@ function toggle(id) {
     } else { t.done = !t.done; if (t.done) t.doneAt = at; else delete t.doneAt; }
   });
 }
+// Calendar events (events.json): shown on each day they touch, with a tick like a task's.
+const evDays = e => { const s = day(new Date(e.start)), l = e.end ? day(new Date(new Date(e.end) - 1)) : s; return [s, l < s ? s : l]; };
+const evOn = d => F.events.data.filter(e => { const [s, l] = evDays(e); return s <= d && d <= l; }).sort((a, b) => (a.allDay ? 0 : 1) - (b.allDay ? 0 : 1) || a.start.localeCompare(b.start));
+const hm = s => new Date(s).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+const evRow = e => '<div class="t' + (e.done ? ' done' : '') + '" data-ev="' + esc(e.id) + '"><div class="c"></div><div class="x"><span class="n">' + (e.allDay ? 'All day' : hm(e.start) + '–' + hm(e.end || e.start)) + '</span> ' + esc(e.title) + '</div></div>';
+function toggleEv(id) { commit(es => { const e = find(es, id); if (!e) return; if (e.done) delete e.done; else e.done = true; }, F.events); }
 // Ctrl-click: off today into Later (2-2); one already in Later comes back as urgent + important for today.
 function later(id) {
   commit(ts => {
@@ -249,13 +255,16 @@ function item(t, extra) {
 }
 function render() {
   const all = F.tasks.data, ids = new Set(all.map(t => t.id)), ts = all.filter(t => !ids.has(t.parent)), today = day(), w = week();
-  const done = all.filter(t => t.done && t.doneAt && day(new Date(t.doneAt)) === today);
   let html = '';
   w.forEach((d, i) => {
     const g = ts.filter(t => !t.done && dayOf(t) === d).sort((a, b) => order(a) - order(b) || (a.start || '99').localeCompare(b.start || '99'));
+    // ticked ones stay on their day, crossed out, below the open ones (today also takes what was ticked today with no day or an older one)
+    const dn = ts.filter(t => t.done && (i ? dayOf(t) === d : t.doneAt && day(new Date(t.doneAt)) === today && (dayOf(t) === d || !dayOf(t))));
+    const ev = evOn(d);
     html += '<div class="d' + (i ? '' : ' now') + '" data-day="' + d + '"><h1>' + dayName(d, i) + (g.length ? ' · ' + g.length : '') + '</h1>'
+      + ev.filter(e => !e.done).map(evRow).join('')
       + (g.length ? g.map(t => item(t, times(t) || t.block || '')).join('') : '<p class="e">' + (i ? '—' : 'Nothing left.') + '</p>')
-      + (!i && done.length ? '<h1>Done today · ' + done.length + '</h1>' + done.map(t => row(t)).join('') : '') + '</div>';
+      + ev.filter(e => e.done).map(evRow).join('') + dn.map(t => row(t, times(t))).join('') + '</div>';
   });
   $('today').innerHTML = html;
 
@@ -277,6 +286,7 @@ function render() {
 // With a mouse, drag a task onto a day to plan it there, or onto a quadrant to take it off the plan.
 document.querySelector('main').onclick = e => {
   const r = e.target.closest('.t'); if (!r) return;
+  if (r.dataset.ev) { if (touch || e.target.classList.contains('c')) toggleEv(r.dataset.ev); return; }
   const id = r.dataset.id, a = e.target.dataset.a;
   if (a === 'edit') edit(id);
   else if (a === 'open') { opened.delete(id) || opened.add(id); render(); }
@@ -290,7 +300,7 @@ main.ondragstart = e => { const r = e.target.closest('.t'); if (r) { dragging = 
 main.ondragover = e => { const z = zone(e); if (!dragging || !z) return; e.preventDefault(); if (!z.classList.contains('over')) { main.querySelectorAll('.over').forEach(x => x.classList.remove('over')); z.classList.add('over'); } };
 main.ondragend = () => { dragging = null; main.querySelectorAll('.over').forEach(x => x.classList.remove('over')); };
 main.ondrop = e => { const z = zone(e), id = dragging; if (!id || !z) return; e.preventDefault(); dragging = null; main.querySelectorAll('.over').forEach(x => x.classList.remove('over')); move(id, z.dataset.day || '', z.dataset.q); };
-document.querySelector('main').oncontextmenu = e => { const r = e.target.closest('.t'); if (r) { e.preventDefault(); edit(r.dataset.id); } };
+document.querySelector('main').oncontextmenu = e => { const r = e.target.closest('.t'); if (r && !r.dataset.ev) { e.preventDefault(); edit(r.dataset.id); } };
 
 // ---------- Start: find the token (not needed in the PC app), then load ----------
 function askToken(title, note, button) {
