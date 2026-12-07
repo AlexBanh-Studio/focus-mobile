@@ -36,6 +36,23 @@
   dialog label{display:flex;align-items:center;gap:6px}dialog input[type=checkbox]{width:20px;height:20px;accent-color:#f60}
   .q{background:#222;color:#eee}
   #setup{display:none;padding:8px 0}#setup input{width:100%;box-sizing:border-box;margin:8px 0}#setup button{margin:0;padding:10px 16px}
+  @media (max-width:899px){
+    /* Phone: the Mac's week. Columns side by side (today first, then No day), swiped sideways, each scrolling on its own. */
+    body{padding:26px 0 0}
+    main{display:flex;overflow-x:auto;height:calc(100dvh - 26px - 85px - env(safe-area-inset-bottom))}
+    #today{display:contents}
+    #today>.d,#rest{flex:0 0 50%;box-sizing:border-box;overflow-y:auto;padding:0 10px 24px;border-right:1px solid #222}
+    #today>.d>h1,#rest::before{display:block;position:sticky;top:0;z-index:1;background:#000;margin:0;padding:8px 0;color:#eee;font-size:17px;font-weight:600;text-transform:none;letter-spacing:0}
+    #today>.d.now>h1{color:#eee}
+    #rest::before{content:'No day\A ';white-space:pre}
+    h1 small{display:block;font-size:12px;font-weight:400;color:#666}
+    #rest>.d>h1{display:none}
+    .t,#rest .t,#today .d:not(.now) .t,.t.done{font-size:15px;padding:7px 0;gap:9px;line-height:1.3;border:0}
+    .t .c,#rest .t .c,#today .d:not(.now) .t .c,.t.done .c{width:17px;height:17px;margin-top:1px;border-width:1.5px}
+    .t .x>.n:not(.tm),.t [data-a=edit]{display:none}
+    .t .x{display:flex;flex-direction:column}.t .x>.tm{order:-1;color:#f90;font-size:15px}.t.done .x>.tm{color:#555}
+    .t .b,#rest .t .b{font-size:12px;padding:0}.sub,#today .sub .t,#rest .sub .t{font-size:13px}.sub{margin-left:18px}
+  }
   @media (min-width:900px){
     /* PC: seven day columns side by side, then one column with the tasks that have no day; everything small. */
     body{padding:30px 16px 0;font-size:12px}
@@ -81,6 +98,7 @@ const PC = location.port === '47816';
 const BOARD = !PC && location.pathname.startsWith('/focus/');   // on the Team board the page lives at /focus/
 const api = name => PC ? '/gh/' + name : 'https://api.github.com/repos/AlexBanh-Studio/focus-data/contents/' + name;
 const touch = matchMedia('(pointer: coarse)').matches;
+const narrow = () => matchMedia('(max-width: 899px)').matches;
 const BLOCKS = ['Morning', 'Midday', 'Afternoon', 'Evening'];
 const QUADS = [['1-1', 'Urgent · important'], ['1-2', 'Important'], ['2-1', 'Urgent'], ['2-2', 'Later'], ['', 'Inbox']];
 const F = { tasks: { name: 'tasks.json', data: [], sha: '', pending: [], busy: false }, events: { name: 'events.json', data: [], sha: '', pending: [], busy: false } };
@@ -171,7 +189,7 @@ function toggle(id) {
 const evDays = e => { const s = day(new Date(e.start)), l = e.end ? day(new Date(new Date(e.end) - 1)) : s; return [s, l < s ? s : l]; };
 const evOn = d => F.events.data.filter(e => { const [s, l] = evDays(e); return s <= d && d <= l; }).sort((a, b) => (a.allDay ? 0 : 1) - (b.allDay ? 0 : 1) || a.start.localeCompare(b.start));
 const hm = s => new Date(s).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
-const evRow = e => '<div class="t' + (e.done ? ' done' : '') + '" data-ev="' + esc(e.id) + '"><div class="c"></div><div class="x"><span class="n">' + (e.allDay ? 'All day' : hm(e.start) + '–' + hm(e.end || e.start)) + '</span> ' + esc(e.title) + '</div></div>';
+const evRow = e => '<div class="t' + (e.done ? ' done' : '') + '" data-ev="' + esc(e.id) + '"><div class="c"></div><div class="x"><span class="n tm">' + (e.allDay ? 'All day' : hm(e.start) + '–' + hm(e.end || e.start)) + '</span> ' + esc(e.title) + '</div></div>';
 function toggleEv(id) { commit(es => { const e = find(es, id); if (!e) return; if (e.done) delete e.done; else e.done = true; }, F.events); }
 // Ctrl-click: off today into Later (2-2); one already in Later comes back as urgent + important for today.
 function later(id) {
@@ -240,7 +258,7 @@ if (!SR || PC) $('mic').style.display = 'none';
 
 // ---------- Page ----------
 const row = (t, extra = '', more = '') => '<div class="t' + (t.done ? ' done' : '') + '"' + (touch || t.done ? '' : ' draggable="true"') + ' data-id="' + esc(t.id) + '"><div class="c"></div><div class="x">' + esc(t.title)
-  + (extra ? ' <span class="n">· ' + esc(extra) + '</span>' : '') + (t.waiting ? ' <span class="n">· waiting</span>' : '') + (t.recurring ? ' <span class="n">· repeats</span>' : '') + (t.notes ? '<div class="n">' + esc(t.notes) + '</div>' : '') + '</div>' + more
+  + (extra && extra === times(t) ? ' <span class="n tm">' + esc(extra) + '</span>' : extra ? ' <span class="n">· ' + esc(extra) + '</span>' : '') + (t.waiting ? ' <span class="n">· waiting</span>' : '') + (t.recurring ? ' <span class="n">· repeats</span>' : '') + (t.notes ? '<div class="n">' + esc(t.notes) + '</div>' : '') + '</div>' + more
   + '<button class="b" data-a="edit" title="Edit, move to a day, delete">⋯</button></div>';
 const order = t => { const i = BLOCKS.indexOf(t.block); return i < 0 ? 9 : i; };
 const times = t => t.start ? t.start + (t.end ? '–' + t.end : '') : '';
@@ -261,12 +279,14 @@ function render() {
     // ticked ones stay on their day, crossed out, below the open ones (today also takes what was ticked today with no day or an older one)
     const dn = ts.filter(t => t.done && (i ? dayOf(t) === d : t.doneAt && day(new Date(t.doneAt)) === today && (dayOf(t) === d || !dayOf(t))));
     const ev = evOn(d);
-    html += '<div class="d' + (i ? '' : ' now') + '" data-day="' + d + '"><h1>' + dayName(d, i) + (g.length ? ' · ' + g.length : '') + '</h1>'
-      + ev.filter(e => !e.done).map(evRow).join('')
-      + (g.length ? g.map(t => item(t, times(t) || t.block || '')).join('') : '<p class="e">' + (i ? '—' : 'Nothing left.') + '</p>')
+    html += '<div class="d' + (i ? '' : ' now') + '" data-day="' + d + '"><h1>' + (narrow() ? (i ? new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long' }) : 'Today') + '<small>' + new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</small>' : dayName(d, i) + (g.length ? ' · ' + g.length : '')) + '</h1>'
+      + ([...ev.filter(e => !e.done).map(e => [e.allDay ? '' : hm(e.start), evRow(e)]), ...g.map(t => [t.start || '99', item(t, times(t) || t.block || '')])]
+        .sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]).join('') || '<p class="e">' + (i ? '—' : 'Nothing left.') + '</p>')
       + ev.filter(e => e.done).map(evRow).join('') + dn.map(t => row(t, times(t))).join('') + '</div>';
   });
+  const scrolled = [...$('today').children].map(c => [c.dataset.day, c.scrollTop]);
   $('today').innerHTML = html;
+  for (const [d, y] of scrolled) { const c = $('today').querySelector('[data-day="' + d + '"]'); if (c) c.scrollTop = y; }
 
   html = '';
   for (const [q, name] of QUADS) {
