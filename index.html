@@ -355,7 +355,7 @@ async function boardToken() {
   else { status(''); askToken('Token', BOARD ? 'Paste the GitHub token for AlexBanh-Studio/focus-data once (fine-grained, Contents read/write). It is kept in your Team board account, so every device signed in there has it.' : ''); }
 })().catch(e => status(e.message));
 document.addEventListener('visibilitychange', refresh);
-setInterval(refresh, 60000);
+setInterval(refresh, 10000);
 </script>
 </body>
 </html>
