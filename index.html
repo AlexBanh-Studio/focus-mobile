@@ -281,12 +281,10 @@ function render() {
     const dn = ts.filter(t => t.done && (i ? dayOf(t) === d : t.doneAt && day(new Date(t.doneAt)) === today && (dayOf(t) === d || !dayOf(t))));
     const ev = evOn(d);
     html += '<div class="d' + (i ? '' : ' now') + '" data-day="' + d + '"><h1>' + (narrow() ? (i ? new Date(d + 'T12:00').toLocaleDateString('en-GB', { weekday: 'long' }) : 'Today') + '<small>' + new Date(d + 'T12:00').toLocaleDateString('en-GB', { day: 'numeric', month: 'short' }) + '</small>' : dayName(d, i) + (g.length ? ' · ' + g.length : '')) + '</h1>'
-      + (i ? [...ev.filter(e => !e.done).map(e => [e.allDay ? '' : hm(e.start), evRow(e)]), ...g.map(t => [t.start || '99', item(t, times(t) || t.block || '')])]
-        .sort((a, b) => a[0].localeCompare(b[0])).map(x => x[1]).join('') || '<p class="e">—</p>'
-        // today: events, then the tasks split by quadrant under coloured headers
-        : ev.filter(e => !e.done).map(evRow).join('') + QUADS.map(([q, name]) => { const qg = g.filter(t => (t.quadrant || '') === q);
+      // events, then the tasks split by quadrant under coloured headers
+      + (ev.filter(e => !e.done).map(evRow).join('') + QUADS.map(([q, name]) => { const qg = g.filter(t => (t.quadrant || '') === q);
             return qg.length ? '<h2 class="q" style="color:' + (QCOL[q] || '#888') + '">' + (q ? q + ' ' : '') + name + ' · ' + qg.length + '</h2>' + qg.map(t => item(t, times(t) || t.block || '')).join('') : ''; }).join('')
-          || '<p class="e">Nothing left.</p>')
+          || '<p class="e">' + (i ? '—' : 'Nothing left.') + '</p>')
       + ev.filter(e => e.done).map(evRow).join('') + dn.map(t => row(t, times(t))).join('') + '</div>';
   });
   const scrolled = [...$('today').children].map(c => [c.dataset.day, c.scrollTop]);
