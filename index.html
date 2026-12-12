@@ -291,7 +291,7 @@ function render() {
   html = '';
   for (const [q, name] of QUADS) {
     const g = ts.filter(t => !t.done && !t.waiting && (t.quadrant || '') === q && !planned(t));
-    html += '<div class="d" data-q="' + q + '"><h1>' + name + ' · ' + g.length + '</h1>' + g.map(t => item(t, dayOf(t) && dayName(dayOf(t), 9))).join('') + '</div>';
+    html += '<div class="d" data-q="' + q + '"><h1 style="color:' + ({ '1-1': '#ff453a', '1-2': '#ff9f0a', '2-1': '#ffd60a', '2-2': '#30d158' }[q] || '') + '">' + (q ? q + ' ' : '') + name + ' · ' + g.length + '</h1>' + g.map(t => item(t, dayOf(t) && dayName(dayOf(t), 9))).join('') + '</div>';
   }
   const wt = ts.filter(t => !t.done && t.waiting && !planned(t));
   if (wt.length) html += '<h1>Waiting on · ' + wt.length + '</h1>' + wt.map(t => item(t, dayOf(t) && dayName(dayOf(t), 9))).join('');
